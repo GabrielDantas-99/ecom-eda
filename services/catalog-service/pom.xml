@@ -7,15 +7,13 @@
 	<modelVersion>4.0.0</modelVersion>
 
 	<parent>
-		<groupId>org.springframework.boot</groupId>
-		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>3.3.0</version>
-		<relativePath/>
+		<groupId>com.ecomeda</groupId>
+		<artifactId>ecom-eda</artifactId>
+		<version>1.0.0</version>
+		<relativePath>../../pom.xml</relativePath>
 	</parent>
 
-	<groupId>com.ecomeda</groupId>
 	<artifactId>catalog-service</artifactId>
-	<version>1.0.0</version>
 	<packaging>jar</packaging>
 
 	<name>catalog-service</name>
@@ -97,7 +95,9 @@
 
 		<!-- ================================================
              BIBLIOTECA COMPARTILHADA DE EVENTOS
-             ================================================
+             ================================================ -->
+
+		<!--
             Nossa biblioteca de contratos de eventos Kafka.
             Instalada localmente via: cd shared/ecom-events && mvn install
         -->

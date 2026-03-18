@@ -61,18 +61,12 @@ services:
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
       KAFKA_LOG_RETENTION_HOURS: 168
     networks:
       - ecom-network
     healthcheck:
-      test:
-        [
-          "CMD",
-          "kafka-broker-api-versions",
-          "--bootstrap-server",
-          "localhost:9092",
-        ]
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
       interval: 15s
       timeout: 10s
       retries: 10
@@ -259,8 +253,51 @@ services:
     networks:
       - ecom-network
     healthcheck:
-      test:
-        ["CMD-SHELL", "curl -f http://localhost:8080/health/ready || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health/ready || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 10
+
+  # ----------------------------------------------------------
+  # CATALOG SERVICE
+  #
+  # build.context aponta para o diretório do serviço.
+  # O Docker usa o Dockerfile e .dockerignore daquele diretório.
+  # ----------------------------------------------------------
+  catalog-service:
+    build:
+      # Contexto é a raiz do projeto pois o Dockerfile
+      # precisa acessar shared/ecom-events (dependência interna)
+      context: .
+      dockerfile: services/catalog-service/Dockerfile
+    container_name: catalog-service
+    profiles: ["services"]
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: postgres-catalog
+      DB_PORT: 5432
+      DB_NAME: catalog_db
+      DB_USER: catalog_user
+      DB_PASSWORD: catalog_pass
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      KAFKA_SERVERS: kafka:29092
+      SERVER_PORT: 8081
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ecom-eda
+    depends_on:
+      postgres-catalog:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ecom-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8081/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3

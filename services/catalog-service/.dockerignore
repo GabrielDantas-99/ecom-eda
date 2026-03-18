@@ -1,0 +1,23 @@
+target/
+
+# Arquivos de IDE
+.idea/
+.vscode/
+*.iml
+
+# Arquivos de ambiente local (nunca devem entrar na imagem)
+.env
+*.env
+application-local.yml
+application-local.properties
+
+# Logs
+*.log
+
+# Documentação local
+README.md
+docs/
+
+# Git
+.git/
+.gitignore

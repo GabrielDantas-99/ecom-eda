@@ -1,0 +1,26 @@
+# Artefatos de build (cada serviço faz seu próprio build no Docker)
+**/target/
+
+# IDEs
+**/.idea/
+**/.vscode/
+**/*.iml
+
+# Arquivos sensíveis
+**/.env
+**/*.env
+**/application-local.yml
+**/application-local.properties
+
+# Logs
+**/*.log
+
+# Git
+.git/
+.gitignore
+
+# Frontend (não faz parte do build dos microsserviços Java)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+EOF

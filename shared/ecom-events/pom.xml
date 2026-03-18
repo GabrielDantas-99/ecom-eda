@@ -6,90 +6,41 @@
 
     <modelVersion>4.0.0</modelVersion>
 
-    <!--
-        Esta biblioteca NÃO herda de Spring Boot parent.
-        Motivo: é uma biblioteca pura de domínio, sem runtime Spring.
-        Dependências mínimas: apenas Jackson para serialização JSON.
-        Isso mantém o JAR pequeno e sem conflitos de versão ao ser
-        importado pelos microsserviços.
-    -->
+    <parent>
+        <groupId>com.ecomeda</groupId>
+        <artifactId>ecom-eda</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
 
-    <groupId>com.ecomeda</groupId>
     <artifactId>ecom-events</artifactId>
-    <version>1.0.0</version>
     <packaging>jar</packaging>
-
     <name>ecom-events</name>
     <description>Biblioteca de contratos de eventos Kafka compartilhada entre microsservicos</description>
 
-    <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <jackson.version>2.17.1</jackson.version>
-    </properties>
-
     <dependencies>
-
-        <!--
-            Jackson Databind: serialização/desserialização JSON.
-            É a única dependência desta biblioteca.
-            Os microsserviços que importarem ecom-events já terão
-            Jackson disponível via Spring Boot, então não haverá
-            duplicidade de dependência.
-        -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>${jackson.version}</version>
+            <version>2.17.1</version>
         </dependency>
-
-        <!--
-            Suporte a tipos Java 8+ no Jackson (LocalDateTime, UUID, etc.).
-            Sem este módulo, LocalDateTime seria serializado como array
-            ao invés de string ISO-8601.
-        -->
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
-            <version>${jackson.version}</version>
+            <version>2.17.1</version>
         </dependency>
-
-        <!-- Testes -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>5.10.2</version>
             <scope>test</scope>
         </dependency>
-
         <dependency>
             <groupId>org.assertj</groupId>
             <artifactId>assertj-core</artifactId>
             <version>3.25.3</version>
             <scope>test</scope>
         </dependency>
-
     </dependencies>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
-                <configuration>
-                    <source>21</source>
-                    <target>21</target>
-                </configuration>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.2.5</version>
-            </plugin>
-        </plugins>
-    </build>
 
 </project>
