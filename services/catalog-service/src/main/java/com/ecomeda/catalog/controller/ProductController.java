@@ -27,8 +27,8 @@ public class ProductController {
     public ResponseEntity<Page<ProductResponse>> findAll(
             @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC)
             Pageable pageable,
-            @RequestParam(required = false) UUID categoryId,
-            @RequestParam(required = false) String search) {
+            @RequestParam(name = "categoryId", required = false) UUID categoryId,
+            @RequestParam(name = "search", required = false) String search) {
 
         if (search != null && !search.isBlank()) {
             return ResponseEntity.ok(productService.search(search, pageable));
