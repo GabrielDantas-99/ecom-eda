@@ -1,0 +1,47 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Spring Boot
+*.log
+application-local.properties
+application-local.yml
+
+# IDE - IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# IDE - VSCode
+.vscode/
+*.code-workspace
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Docker
+docker-compose.override.yml
+
+# Variáveis de ambiente sensíveis
+.env
+*.env
+!.env.example
+
+# Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Kubernetes - arquivos de contexto local
+infrastructure/k8s/local/
+kubeconfig
