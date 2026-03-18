@@ -6,8 +6,10 @@ import com.ecomeda.catalog.dto.response.ProductResponse;
 import com.ecomeda.catalog.entity.Category;
 import com.ecomeda.catalog.entity.Product;
 import com.ecomeda.catalog.exception.ResourceNotFoundException;
+import com.ecomeda.catalog.kafka.ProductEventPublisher;
 import com.ecomeda.catalog.repository.CategoryRepository;
 import com.ecomeda.catalog.repository.ProductRepository;
+import com.ecomeda.events.catalog.ProductUpdatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -18,6 +20,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Slf4j
@@ -27,6 +31,7 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ProductEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     @Cacheable(value = "products-list", key = "#pageable.pageNumber + '-' + #pageable.pageSize")
@@ -106,10 +111,15 @@ public class ProductService {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> ResourceNotFoundException.product(id));
 
+        // Captura valores anteriores ANTES de modificar o produto
+        // para incluir no evento como oldPrice
+        BigDecimal oldPrice = product.getPrice();
+        String oldDescription = product.getDescription();
+
         boolean priceChanged = request.price() != null
-                && request.price().compareTo(product.getPrice()) != 0;
+                && request.price().compareTo(oldPrice) != 0;
         boolean descriptionChanged = request.description() != null
-                && !request.description().equals(product.getDescription());
+                && !request.description().equals(oldDescription);
 
         if (request.name() != null) {
             product.setName(request.name());
@@ -133,7 +143,34 @@ public class ProductService {
         log.info("Product updated: id={}, priceChanged={}, descriptionChanged={}",
                 id, priceChanged, descriptionChanged);
 
+        if (priceChanged || descriptionChanged) {
+            ProductUpdatedEvent.UpdateType updateType = determineUpdateType(priceChanged, descriptionChanged);
+
+            ProductUpdatedEvent event = new ProductUpdatedEvent(
+                    saved.getId(),
+                    saved.getSku(),
+                    saved.getName(),
+                    oldPrice,
+                    saved.getPrice(),
+                    updateType,
+                    LocalDateTime.now()
+            );
+
+            eventPublisher.publishProductUpdated(event);
+        }
+
         return toResponse(saved);
+    }
+
+    private ProductUpdatedEvent.UpdateType determineUpdateType(
+            boolean priceChanged, boolean descriptionChanged) {
+        if (priceChanged && descriptionChanged) {
+            return ProductUpdatedEvent.UpdateType.FULL;
+        } else if (priceChanged) {
+            return ProductUpdatedEvent.UpdateType.PRICE;
+        } else {
+            return ProductUpdatedEvent.UpdateType.DESCRIPTION;
+        }
     }
 
     @Transactional

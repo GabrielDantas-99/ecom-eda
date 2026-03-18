@@ -6,6 +6,7 @@ import com.ecomeda.catalog.dto.response.ProductResponse;
 import com.ecomeda.catalog.entity.Category;
 import com.ecomeda.catalog.entity.Product;
 import com.ecomeda.catalog.exception.ResourceNotFoundException;
+import com.ecomeda.catalog.kafka.ProductEventPublisher;
 import com.ecomeda.catalog.repository.CategoryRepository;
 import com.ecomeda.catalog.repository.ProductRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +39,9 @@ class ProductServiceTest {
 
     @Mock
     private CategoryRepository categoryRepository;
+
+    @Mock
+    private ProductEventPublisher eventPublisher;
 
     @InjectMocks
     private ProductService productService;
@@ -188,6 +192,42 @@ class ProductServiceTest {
             assertThat(response.name()).isEqualTo("Notebook Dell");
             assertThat(response.price()).isEqualByComparingTo("3999.99");
             assertThat(response.description()).isEqualTo("Notebook Dell XPS 15");
+        }
+
+        @Test
+        @DisplayName("deve publicar evento ProductUpdated quando preco muda")
+        void shouldPublishEvent_whenPriceChanges() {
+            UpdateProductRequest request = new UpdateProductRequest(
+                    null, null, new BigDecimal("3999.99"), null, null
+            );
+
+            when(productRepository.findById(productId))
+                    .thenReturn(Optional.of(product));
+            when(productRepository.save(any(Product.class)))
+                    .thenAnswer(inv -> inv.getArgument(0));
+
+            productService.update(productId, request);
+
+            // Verifica que o publisher foi chamado uma vez
+            verify(eventPublisher).publishProductUpdated(any());
+        }
+
+        @Test
+        @DisplayName("nao deve publicar evento quando apenas imagem muda")
+        void shouldNotPublishEvent_whenOnlyImageChanges() {
+            UpdateProductRequest request = new UpdateProductRequest(
+                    null, null, null, "https://nova-imagem.jpg", null
+            );
+
+            when(productRepository.findById(productId))
+                    .thenReturn(Optional.of(product));
+            when(productRepository.save(any(Product.class)))
+                    .thenAnswer(inv -> inv.getArgument(0));
+
+            productService.update(productId, request);
+
+            // Mudança de imagem não gera evento Kafka
+            verify(eventPublisher, never()).publishProductUpdated(any());
         }
 
         @Test

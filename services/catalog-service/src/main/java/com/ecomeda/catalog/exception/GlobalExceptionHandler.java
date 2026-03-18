@@ -3,6 +3,7 @@ package com.ecomeda.catalog.exception;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -33,6 +34,19 @@ public class GlobalExceptionHandler {
         problem.setProperty("timestamp", Instant.now());
 
         log.warn("Validation error: {}", fieldErrors);
+        return problem;
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ProblemDetail handleMessageNotReadable(HttpMessageNotReadableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setType(URI.create("https://ecomeda.com/errors/invalid-request"));
+        problem.setTitle("Requisição inválida");
+        problem.setDetail("O corpo da requisição está malformado ou possui encoding inválido. " +
+                "Verifique se o JSON está correto e se o Content-Type é application/json.");
+        problem.setProperty("timestamp", Instant.now());
+
+        log.warn("Message not readable: {}", ex.getMessage());
         return problem;
     }
 

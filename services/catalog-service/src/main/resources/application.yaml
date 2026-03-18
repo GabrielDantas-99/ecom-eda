@@ -1,3 +1,7 @@
+# ============================================================
+# Catalog Service - Configuração Principal
+# ============================================================
+
 spring:
   application:
     name: catalog-service
@@ -148,3 +152,12 @@ logging:
   pattern:
     # Padrão estruturado: facilita parsing por ferramentas de observabilidade
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{correlationId}] %logger{36} - %msg%n"
+
+# ============================================================
+# KAFKA - TÓPICOS
+# Externalizados como propriedades para facilitar override
+# por ambiente (dev, staging, prod) sem alterar código.
+# ============================================================
+kafka:
+  topics:
+    product-updated: product-updated
