@@ -1,0 +1,150 @@
+spring:
+  application:
+    name: catalog-service
+
+  # ------------------------------------------------------------
+  # BANCO DE DADOS
+  # Em produção (EKS), estas variáveis vêm de Kubernetes Secrets.
+  # Localmente, vêm do docker-compose ou do arquivo .env.
+  # ------------------------------------------------------------
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:catalog_db}
+    username: ${DB_USER:catalog_user}
+    password: ${DB_PASSWORD:catalog_pass}
+    driver-class-name: org.postgresql.Driver
+    # HikariCP: pool de conexões padrão do Spring Boot
+    # máximo de 10 conexões simultâneas ao banco
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+
+  # ------------------------------------------------------------
+  # JPA / HIBERNATE
+  # ------------------------------------------------------------
+  jpa:
+    # validate: JPA verifica se o schema do banco bate com as entidades.
+    # Quem cria/altera o schema é o Flyway, não o Hibernate.
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        # Exibe SQL no log durante desenvolvimento.
+        # Em produção, desabilitar para não poluir os logs.
+        show_sql: false
+        format_sql: true
+    open-in-view: false
+
+  # ------------------------------------------------------------
+  # FLYWAY - Controle de versão do schema
+  # Flyway procura scripts em: src/main/resources/db/migration/
+  # Convenção de nome: V{versão}__{descrição}.sql
+  # Exemplo: V1__create_product_tables.sql
+  # ------------------------------------------------------------
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # ------------------------------------------------------------
+  # REDIS - Cache distribuído
+  # ------------------------------------------------------------
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # timeout de conexão: 2 segundos
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+
+  # ------------------------------------------------------------
+  # CACHE
+  # Configura Spring Cache para usar Redis como implementação.
+  # TTL padrão: 5 minutos para listagem de produtos.
+  # ------------------------------------------------------------
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000  # 5 minutos em ms
+      cache-null-values: false
+
+  # ------------------------------------------------------------
+  # KAFKA
+  # ------------------------------------------------------------
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      # StringSerializer: chave da mensagem como String
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # JsonSerializer: valor da mensagem serializado como JSON
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        # Inclui informação de tipo no header da mensagem Kafka.
+        # Permite desserialização automática no consumer.
+        spring.json.add.type.headers: false
+      # acks=all: só confirma envio após todos os replicas receberem.
+      # Garante durabilidade máxima. Em dev pode usar acks=1.
+      acks: all
+      retries: 3
+
+  # ------------------------------------------------------------
+  # SECURITY / OAUTH2
+  # O serviço valida tokens JWT usando a chave pública do Keycloak.
+  # Não precisa consultar o Keycloak em cada request: valida localmente.
+  # Configuração completa no Commit 20.
+  # ------------------------------------------------------------
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/ecom-eda}
+
+# ============================================================
+# SERVIDOR
+# ============================================================
+server:
+  port: ${SERVER_PORT:8081}
+  servlet:
+    context-path: /
+
+# ============================================================
+# ACTUATOR - Health checks para Kubernetes
+# ============================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        # Expõe health e info. Em produção, nunca expor "env" ou "beans".
+        include: health,info,metrics
+  endpoint:
+    health:
+      # Mostra detalhes do health check (banco, redis, kafka).
+      # Em produção, usar "when-authorized" para não expor infra.
+      show-details: always
+      probes:
+        # Habilita /actuator/health/liveness e /actuator/health/readiness
+        # para integração com Kubernetes liveness/readiness probes.
+        enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+# ============================================================
+# LOGGING
+# ============================================================
+logging:
+  level:
+    com.ecomeda: DEBUG
+    org.springframework.kafka: INFO
+    org.hibernate.SQL: DEBUG
+  pattern:
+    # Padrão estruturado: facilita parsing por ferramentas de observabilidade
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{correlationId}] %logger{36} - %msg%n"
