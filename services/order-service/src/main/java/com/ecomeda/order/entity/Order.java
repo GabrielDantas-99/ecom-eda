@@ -1,6 +1,6 @@
 package com.ecomeda.order.entity;
 
-
+import com.ecomeda.order.statemachine.OrderStateMachine;
 import com.ecomeda.order.statemachine.OrderStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -51,10 +51,6 @@ public class Order {
     @Builder.Default
     private List<OrderItem> items = new ArrayList<>();
 
-    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
-    @Builder.Default
-    private List<OrderStatusHistory> statusHistory = new ArrayList<>();
-
     @CreatedDate
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -63,19 +59,8 @@ public class Order {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    public void addItem(OrderItem item) {
-        item.setOrder(this);
-        this.items.add(item);
-    }
-
-    public void addStatusHistory(OrderStatus from, OrderStatus to, String reason) {
-        OrderStatusHistory history = OrderStatusHistory.builder()
-                .order(this)
-                .fromStatus(from)
-                .toStatus(to)
-                .reason(reason)
-                .occurredAt(LocalDateTime.now())
-                .build();
-        this.statusHistory.add(history);
+    public void transitionTo(OrderStatus newStatus) {
+        OrderStateMachine.transition(this.status, newStatus);
+        this.status = newStatus;
     }
 }

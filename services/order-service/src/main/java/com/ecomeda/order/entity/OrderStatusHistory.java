@@ -25,9 +25,8 @@ public class OrderStatusHistory {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "order_id", nullable = false, updatable = false)
-    private Order order;
+    @Column(name = "order_id", nullable = false, updatable = false)
+    private UUID orderId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "from_status", length = 20, updatable = false)

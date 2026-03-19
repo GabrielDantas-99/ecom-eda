@@ -1,3 +1,5 @@
+version: '3.9'
+
 # ------------------------------------------------------------
 # Rede única para todos os containers.
 # Containers se comunicam pelo nome do service (ex: kafka:29092).
@@ -13,9 +15,11 @@ volumes:
   postgres_inventory_data:
   postgres_payment_data:
   redis_data:
+  postgres_keycloak_data:
   keycloak_data:
 
 services:
+
   # ----------------------------------------------------------
   # ZOOKEEPER
   # Coordenador de cluster do Kafka.
@@ -225,6 +229,29 @@ services:
       retries: 5
 
   # ----------------------------------------------------------
+  # POSTGRESQL - KEYCLOAK
+  # Banco dedicado para o Keycloak, separado do order_db.
+  # ----------------------------------------------------------
+  postgres-keycloak:
+    image: postgres:16-alpine
+    container_name: postgres-keycloak
+    environment:
+      POSTGRES_DB: keycloak_db
+      POSTGRES_USER: keycloak_user
+      POSTGRES_PASSWORD: keycloak_pass
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres_keycloak_data:/var/lib/postgresql/data
+    networks:
+      - ecom-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak_user -d keycloak_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------------------------
   # KEYCLOAK
   # Identity Provider para OAuth2/JWT.
   # start-dev: modo desenvolvimento (sem TLS, configurações relaxadas).
@@ -239,15 +266,15 @@ services:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgres-order:5432/order_db
-      KC_DB_USERNAME: order_user
-      KC_DB_PASSWORD: order_pass
+      KC_DB_URL: jdbc:postgresql://postgres-keycloak:5432/keycloak_db
+      KC_DB_USERNAME: keycloak_user
+      KC_DB_PASSWORD: keycloak_pass
       KC_HOSTNAME_STRICT: false
       KC_HTTP_ENABLED: true
     ports:
       - "8080:8080"
     depends_on:
-      postgres-order:
+      postgres-keycloak:
         condition: service_healthy
     command: start-dev
     networks:
@@ -297,6 +324,38 @@ services:
       - ecom-network
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:8081/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  order-service:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+    container_name: order-service
+    profiles: ["services"]
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: postgres-order
+      DB_PORT: 5432
+      DB_NAME: order_db
+      DB_USER: order_user
+      DB_PASSWORD: order_pass
+      KAFKA_SERVERS: kafka:29092
+      SERVER_PORT: 8082
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ecom-eda
+    depends_on:
+      postgres-order:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ecom-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8082/actuator/health || exit 1"]
       interval: 30s
       timeout: 10s
       start_period: 60s
