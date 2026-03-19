@@ -1,4 +1,4 @@
-package com.ecomeda.order_service;
+package com.ecomeda.order;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
