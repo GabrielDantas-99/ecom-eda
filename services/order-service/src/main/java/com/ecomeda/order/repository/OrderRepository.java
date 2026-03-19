@@ -1,7 +1,6 @@
 package com.ecomeda.order.repository;
 
 import com.ecomeda.order.entity.Order;
-import com.ecomeda.order.entity.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

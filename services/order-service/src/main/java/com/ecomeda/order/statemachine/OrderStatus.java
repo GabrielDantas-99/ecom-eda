@@ -1,4 +1,4 @@
-package com.ecomeda.order.entity;
+package com.ecomeda.order.statemachine;
 
 public enum OrderStatus {
     PENDING,

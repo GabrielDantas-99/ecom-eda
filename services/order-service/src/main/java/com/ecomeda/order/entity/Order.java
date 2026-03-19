@@ -1,6 +1,7 @@
 package com.ecomeda.order.entity;
 
 
+import com.ecomeda.order.statemachine.OrderStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

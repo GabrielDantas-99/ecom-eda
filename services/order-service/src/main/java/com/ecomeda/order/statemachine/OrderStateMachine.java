@@ -1,7 +1,5 @@
 package com.ecomeda.order.statemachine;
 
-import com.ecomeda.order.entity.OrderStatus;
-
 import java.util.Map;
 import java.util.Set;
 
