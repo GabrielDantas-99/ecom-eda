@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ecom-eda
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secret.yaml
+  - catalog-service.yaml
+  - order-service.yaml
+  - inventory-service.yaml
+  - payment-service.yaml
+  - hpa.yaml
