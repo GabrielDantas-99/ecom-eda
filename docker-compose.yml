@@ -273,10 +273,13 @@ services:
       KC_HTTP_ENABLED: true
     ports:
       - "8080:8080"
+    volumes:
+      - ./infrastructure/keycloak/ecom-eda-realm.json:/opt/keycloak/data/import/ecom-eda-realm.json
     depends_on:
       postgres-keycloak:
         condition: service_healthy
-    command: start-dev
+    # --import-realm: importa o realm na inicialização se ainda não existir
+    command: start-dev --import-realm
     networks:
       - ecom-network
     healthcheck:
