@@ -1,4 +1,4 @@
-package com.ecomeda.inventory.config;
+package com.ecomeda.payment.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
