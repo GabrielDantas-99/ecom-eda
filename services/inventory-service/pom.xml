@@ -15,7 +15,7 @@
 
 	<artifactId>inventory-service</artifactId>
 	<packaging>jar</packaging>
-	<n>inventory-service</n>
+	<name>inventory-service</name>
 	<description>Microsservico de estoque - E-Com EDA</description>
 
 	<dependencies>

@@ -360,3 +360,35 @@ services:
       timeout: 10s
       start_period: 60s
       retries: 3
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: services/inventory-service/Dockerfile
+    container_name: inventory-service
+    profiles: ["services"]
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: postgres-inventory
+      DB_PORT: 5432
+      DB_NAME: inventory_db
+      DB_USER: inventory_user
+      DB_PASSWORD: inventory_pass
+      KAFKA_SERVERS: kafka:29092
+      SERVER_PORT: 8083
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/ecom-eda
+    depends_on:
+      postgres-inventory:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - ecom-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8083/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
