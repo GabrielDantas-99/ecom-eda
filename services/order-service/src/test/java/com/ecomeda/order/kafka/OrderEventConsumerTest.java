@@ -41,6 +41,7 @@ class OrderEventConsumerTest {
     void onStockReserved_shouldTransitionToStockReserved() {
         StockReservedEvent event = new StockReservedEvent(
                 orderId, UUID.randomUUID(),
+                new java.math.BigDecimal("99.99"),
                 List.of(new StockReservedEvent.ReservationEvent(
                         UUID.randomUUID(), "SKU-001", 1)),
                 LocalDateTime.now()
@@ -122,7 +123,9 @@ class OrderEventConsumerTest {
     @DisplayName("consumer nao deve propagar excecao quando orderService falhar")
     void consumer_shouldNotPropagateException_whenServiceFails() {
         StockReservedEvent event = new StockReservedEvent(
-                orderId, UUID.randomUUID(), List.of(), LocalDateTime.now()
+                orderId, UUID.randomUUID(),
+                new java.math.BigDecimal("99.99"),
+                List.of(), LocalDateTime.now()
         );
 
         doThrow(new RuntimeException("DB error"))

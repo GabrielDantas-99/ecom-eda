@@ -123,7 +123,8 @@ public class InventoryService {
         log.info("Estoque reservado. orderId={}, itens={}", orderId, skus);
 
         eventPublisher.publishStockReserved(new StockReservedEvent(
-                orderId, event.customerId(), reservationEvents, LocalDateTime.now()
+                orderId, event.customerId(), event.totalAmount(),
+                reservationEvents, LocalDateTime.now()
         ));
     }
 

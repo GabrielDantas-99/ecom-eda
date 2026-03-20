@@ -92,6 +92,7 @@ class EventSerializationTest {
         var event = new StockReservedEvent(
                 UUID.randomUUID(),
                 UUID.randomUUID(),
+                new java.math.BigDecimal("199.99"),   // <- adicionar esta linha
                 List.of(
                         new StockReservedEvent.ReservationEvent(
                                 UUID.randomUUID(), "SKU-001", 2
