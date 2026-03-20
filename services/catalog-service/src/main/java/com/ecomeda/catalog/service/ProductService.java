@@ -34,7 +34,6 @@ public class ProductService {
     private final ProductEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
-    @Cacheable(value = "products-list", key = "#pageable.pageNumber + '-' + #pageable.pageSize")
     public Page<ProductResponse> findAll(Pageable pageable) {
         log.debug("Cache miss: buscando produtos no banco. page={}", pageable.getPageNumber());
         return productRepository.findByActiveTrue(pageable)
@@ -42,7 +41,6 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    @Cacheable(value = "products-list", key = "'category-' + #categoryId + '-' + #pageable.pageNumber")
     public Page<ProductResponse> findByCategory(UUID categoryId, Pageable pageable) {
         if (!categoryRepository.existsById(categoryId)) {
             throw ResourceNotFoundException.category(categoryId);

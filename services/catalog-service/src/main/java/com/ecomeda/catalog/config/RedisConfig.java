@@ -16,8 +16,8 @@ import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import java.time.Duration;
-import java.util.List;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Configuration
@@ -30,40 +30,34 @@ public class RedisConfig {
         return mapper;
     }
 
+    private RedisCacheConfiguration buildConfig(
+            Jackson2JsonRedisSerializer<?> serializer, Duration ttl) {
+        return RedisCacheConfiguration
+                .defaultCacheConfig()
+                .serializeKeysWith(RedisSerializationContext.SerializationPair
+                        .fromSerializer(new StringRedisSerializer()))
+                .serializeValuesWith(RedisSerializationContext.SerializationPair
+                        .fromSerializer(serializer))
+                .disableCachingNullValues()
+                .entryTtl(ttl);
+    }
+
     @Bean
     public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
 
         Jackson2JsonRedisSerializer<ProductResponse> productSerializer =
                 new Jackson2JsonRedisSerializer<>(baseObjectMapper(), ProductResponse.class);
 
-        ObjectMapper mapperForCategories = baseObjectMapper();
         Jackson2JsonRedisSerializer<List> categorySerializer =
-                new Jackson2JsonRedisSerializer<>(mapperForCategories, List.class);
+                new Jackson2JsonRedisSerializer<>(baseObjectMapper(), List.class);
 
-        RedisCacheConfiguration productConfig = RedisCacheConfiguration
-                .defaultCacheConfig()
-                .serializeKeysWith(RedisSerializationContext.SerializationPair
-                        .fromSerializer(new StringRedisSerializer()))
-                .serializeValuesWith(RedisSerializationContext.SerializationPair
-                        .fromSerializer(productSerializer))
-                .disableCachingNullValues()
-                .entryTtl(Duration.ofMinutes(10));
-
-        RedisCacheConfiguration categoriesConfig = RedisCacheConfiguration
-                .defaultCacheConfig()
-                .serializeKeysWith(RedisSerializationContext.SerializationPair
-                        .fromSerializer(new StringRedisSerializer()))
-                .serializeValuesWith(RedisSerializationContext.SerializationPair
-                        .fromSerializer(categorySerializer))
-                .disableCachingNullValues()
-                .entryTtl(Duration.ofMinutes(30));
-
-        Map<String, RedisCacheConfiguration> cacheConfigurations = new HashMap<>();
-        cacheConfigurations.put("product",    productConfig);
-        cacheConfigurations.put("categories", categoriesConfig);
+        Map<String, RedisCacheConfiguration> configs = new HashMap<>();
+        configs.put("product",    buildConfig(productSerializer,  Duration.ofMinutes(10)));
+        configs.put("categories", buildConfig(categorySerializer,  Duration.ofMinutes(30)));
 
         return RedisCacheManager.builder(connectionFactory)
-                .withInitialCacheConfigurations(cacheConfigurations)
+                .withInitialCacheConfigurations(configs)
+                .disableCreateOnMissingCache()
                 .build();
     }
 }
