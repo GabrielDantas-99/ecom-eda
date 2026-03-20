@@ -7,6 +7,7 @@ WORKDIR /build
 COPY pom.xml ./pom.xml
 COPY shared/ecom-events/pom.xml ./shared/ecom-events/pom.xml
 COPY services/catalog-service/pom.xml ./services/catalog-service/pom.xml
+COPY services/order-service/pom.xml ./services/order-service/pom.xml
 
 RUN mvn dependency:go-offline -pl services/catalog-service -am -B -q
 
