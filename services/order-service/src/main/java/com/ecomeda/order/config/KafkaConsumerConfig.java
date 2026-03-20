@@ -19,21 +19,6 @@ import org.springframework.kafka.support.serializer.JsonDeserializer;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Configuração do Kafka Consumer com factories dedicadas por tipo de evento.
- *
- * Problema anterior: USE_TYPE_INFO_HEADERS = false sem VALUE_DEFAULT_TYPE
- * definido fazia o JsonDeserializer lançar SerializationException porque
- * não sabia para qual classe converter o JSON recebido.
- *
- * Solução: um KafkaListenerContainerFactory por tipo de evento.
- * Cada factory conhece o tipo alvo via VALUE_DEFAULT_TYPE.
- * O @KafkaListener referencia a factory correta via containerFactory.
- *
- * ErrorHandlingDeserializer como wrapper: captura erros de deserialização
- * e os entrega ao listener de forma controlada, evitando que o consumer
- * entre em loop de erro ao encontrar uma mensagem malformada.
- */
 @EnableKafka
 @Configuration
 public class KafkaConsumerConfig {
@@ -44,9 +29,6 @@ public class KafkaConsumerConfig {
     @Value("${spring.kafka.consumer.group-id}")
     private String groupId;
 
-    /**
-     * Configurações base compartilhadas por todos os consumers.
-     */
     private Map<String, Object> baseConfig() {
         Map<String, Object> config = new HashMap<>();
         config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
