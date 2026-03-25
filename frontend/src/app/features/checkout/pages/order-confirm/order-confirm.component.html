@@ -1,1 +1,92 @@
-<p>order-confirm works!</p>
+<div class="p-4 flex justify-content-center">
+  <div class="w-full" style="max-width: 720px;">
+
+    <h2 class="text-2xl font-semibold mb-4">Status do Pedido</h2>
+
+    @if (!order()) {
+      <div class="flex flex-column align-items-center gap-3 py-8">
+        <p-progressspinner />
+        <span class="text-color-secondary">Aguardando confirmação...</span>
+      </div>
+    }
+
+    @if (order()) {
+      <!-- Status atual -->
+      <p-card styleClass="mb-4">
+        <div class="flex align-items-center justify-content-between flex-wrap gap-3">
+          <div>
+            <p class="text-color-secondary text-sm m-0">Pedido</p>
+            <p class="font-mono text-sm m-0">{{ order()!.id }}</p>
+          </div>
+          <div class="flex align-items-center gap-2">
+            @if (polling()) {
+              <p-progressspinner
+                styleClass="w-1rem h-1rem"
+                strokeWidth="4" />
+            }
+            <p-tag
+              [value]="statusLabels[order()!.status]"
+              [severity]="statusSeverity[order()!.status]" />
+          </div>
+        </div>
+      </p-card>
+
+      <!-- Timeline da Saga -->
+      <p-card header="Progresso" styleClass="mb-4">
+        <p-timeline [value]="timelineEvents" layout="horizontal" align="bottom">
+          <ng-template pTemplate="marker" let-event>
+            <span class="flex w-2rem h-2rem align-items-center justify-content-center
+                         border-circle z-1"
+                  [style.background-color]="event.color">
+              <i [class]="event.icon" style="color: white; font-size: 0.75rem;"></i>
+            </span>
+          </ng-template>
+          <ng-template pTemplate="content" let-event>
+            <p class="text-sm text-center mt-2 m-0">{{ event.label }}</p>
+          </ng-template>
+        </p-timeline>
+      </p-card>
+
+      <!-- Itens do pedido -->
+      <p-card header="Itens">
+        @for (item of order()!.items; track item.id) {
+          <div class="flex justify-content-between align-items-center py-2">
+            <div>
+              <p class="font-semibold m-0">{{ item.productName }}</p>
+              <p class="text-color-secondary text-sm m-0">
+                {{ item.quantity }}x {{ formatPrice(item.unitPrice) }}
+              </p>
+            </div>
+            <span class="font-semibold">{{ formatPrice(item.subtotal) }}</span>
+          </div>
+          <p-divider styleClass="my-1" />
+        }
+
+        <div class="flex justify-content-between mt-2">
+          <span class="text-xl font-bold">Total</span>
+          <span class="text-xl font-bold text-primary">
+            {{ formatPrice(order()!.totalAmount) }}
+          </span>
+        </div>
+      </p-card>
+
+      <!-- Ações -->
+      <div class="flex gap-3 mt-4">
+        @if (order()!.status === 'PAID') {
+          <p-button
+            label="Ver meus pedidos"
+            icon="pi pi-list"
+            routerLink="/profile/orders"
+            styleClass="flex-1" />
+        }
+        <p-button
+          label="Continuar comprando"
+          icon="pi pi-shopping-bag"
+          [outlined]="true"
+          routerLink="/catalog"
+          styleClass="flex-1" />
+      </div>
+    }
+
+  </div>
+</div>

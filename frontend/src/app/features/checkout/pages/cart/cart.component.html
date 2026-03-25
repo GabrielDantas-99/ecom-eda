@@ -1,1 +1,114 @@
-<p>cart works!</p>
+<div class="p-4">
+  <h2 class="text-2xl font-semibold mb-4">Carrinho</h2>
+
+  @if ((items$ | async)?.length === 0) {
+    <div class="flex flex-column align-items-center gap-3 py-8">
+      <i class="pi pi-shopping-cart text-6xl text-color-secondary"></i>
+      <span class="text-color-secondary text-lg">Seu carrinho está vazio.</span>
+      <p-button
+        label="Ver produtos"
+        icon="pi pi-arrow-left"
+        routerLink="/catalog" />
+    </div>
+  } @else {
+    <div class="grid">
+
+      <!-- Itens -->
+      <div class="col-12 lg:col-8">
+        <p-card>
+          <p-table [value]="(items$ | async) ?? []" [responsiveLayout]="'scroll'">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Produto</th>
+                <th class="text-center">Quantidade</th>
+                <th class="text-right">Subtotal</th>
+                <th></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-item>
+              <tr>
+                <td>
+                  <div class="flex align-items-center gap-3">
+                    <img
+                      [src]="item.product.imageUrl || 'https://placehold.co/60x60?text=?'"
+                      [alt]="item.product.name"
+                      class="border-round"
+                      style="width:60px; height:60px; object-fit:cover;"
+                      onerror="this.src='https://placehold.co/60x60?text=?'" />
+                    <div>
+                      <p class="font-semibold m-0">{{ item.product.name }}</p>
+                      <p class="text-color-secondary text-sm m-0">
+                        {{ formatPrice(item.product.price) }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td class="text-center">
+                  <p-inputnumber
+                    [ngModel]="item.quantity"
+                    (ngModelChange)="updateQty(item.product.id, $event)"
+                    [min]="1"
+                    [max]="99"
+                    [showButtons]="true"
+                    buttonLayout="horizontal"
+                    decrementButtonIcon="pi pi-minus"
+                    incrementButtonIcon="pi pi-plus"
+                    styleClass="w-8rem" />
+                </td>
+                <td class="text-right font-semibold">
+                  {{ formatPrice(item.product.price * item.quantity) }}
+                </td>
+                <td class="text-center">
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [text]="true"
+                    [rounded]="true"
+                    (onClick)="remove(item.product.id)" />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+
+          <div class="flex justify-content-between mt-3">
+            <p-button
+              label="Continuar comprando"
+              icon="pi pi-arrow-left"
+              [text]="true"
+              routerLink="/catalog" />
+            <p-button
+              label="Limpar carrinho"
+              icon="pi pi-trash"
+              severity="danger"
+              [text]="true"
+              (onClick)="clear()" />
+          </div>
+        </p-card>
+      </div>
+
+      <!-- Resumo -->
+      <div class="col-12 lg:col-4">
+        <p-card header="Resumo do pedido">
+          <div class="flex justify-content-between mb-3">
+            <span class="text-color-secondary">Subtotal</span>
+            <span class="font-semibold">{{ formatPrice((total$ | async) ?? 0) }}</span>
+          </div>
+          <p-divider />
+          <div class="flex justify-content-between mb-4">
+            <span class="text-xl font-bold">Total</span>
+            <span class="text-xl font-bold text-primary">
+              {{ formatPrice((total$ | async) ?? 0) }}
+            </span>
+          </div>
+          <p-button
+            label="Finalizar pedido"
+            icon="pi pi-check"
+            styleClass="w-full"
+            [loading]="(loading$ | async) ?? false"
+            (onClick)="checkout()" />
+        </p-card>
+      </div>
+
+    </div>
+  }
+</div>

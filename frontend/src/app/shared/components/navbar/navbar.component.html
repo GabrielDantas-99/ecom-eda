@@ -1,0 +1,50 @@
+<p-toolbar styleClass="surface-card border-bottom-1 surface-border px-4 py-2">
+
+  <ng-template pTemplate="start">
+    <a routerLink="/catalog"
+       class="flex align-items-center gap-2 no-underline text-color">
+      <i class="pi pi-shopping-bag text-primary text-2xl"></i>
+      <span class="text-xl font-semibold">E-Com EDA</span>
+    </a>
+  </ng-template>
+
+  <ng-template pTemplate="end">
+    <div class="flex align-items-center gap-3">
+
+      <!-- Carrinho -->
+      <a routerLink="/checkout/cart"
+         class="p-button p-button-text p-button-rounded
+                flex align-items-center justify-content-center
+                relative w-3rem h-3rem no-underline">
+        <i class="pi pi-shopping-cart text-xl text-color"></i>
+        @if ((cartCount$ | async)! > 0) {
+          <span class="absolute bg-red-500 text-white border-circle
+                       flex align-items-center justify-content-center
+                       font-bold"
+                style="width:1.1rem; height:1.1rem; font-size:0.65rem;
+                       top:2px; right:2px;">
+            {{ (cartCount$ | async) }}
+          </span>
+        }
+      </a>
+
+      <!-- Usuário autenticado -->
+      @if (auth.isLoggedIn()) {
+        <p-avatar
+          [label]="auth.userProfile()?.initials ?? 'U'"
+          shape="circle"
+          styleClass="cursor-pointer"
+          (click)="userMenu.toggle($event)" />
+        <p-menu #userMenu [model]="userMenuItems" [popup]="true" />
+      } @else {
+        <p-button
+          label="Entrar"
+          icon="pi pi-sign-in"
+          severity="secondary"
+          (onClick)="login()" />
+      }
+
+    </div>
+  </ng-template>
+
+</p-toolbar>

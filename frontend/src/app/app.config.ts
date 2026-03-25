@@ -14,6 +14,7 @@ import { authInterceptor } from './core/http/auth.interceptor';
 import { errorInterceptor } from './core/http/error.interceptor';
 import { AuthService } from './core/auth/auth.service';
 import { cartReducer } from './features/checkout/store/cart.reducer';
+import { placeOrderEffect } from './features/checkout/store/order.effects';
 import { environment } from '../environments/environment';
 
 function initAuth(auth: AuthService) {
@@ -27,13 +28,10 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     provideAnimationsAsync(),
     provideStore({ cart: cartReducer }),
-    provideEffects([]),
+    provideEffects({ placeOrderEffect }),
     provideStoreDevtools({ maxAge: 25, logOnly: environment.production }),
     providePrimeNG({
-      theme: {
-        preset: Aura,
-        options: { darkModeSelector: 'system' }
-      },
+      theme: { preset: Aura, options: { darkModeSelector: 'system' } },
       ripple: true
     }),
     {
