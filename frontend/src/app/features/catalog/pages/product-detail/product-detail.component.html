@@ -1,0 +1,89 @@
+<div class="p-4">
+
+  <p-breadcrumb [model]="breadcrumbs" [home]="home" class="mb-4" />
+
+  <!-- Skeleton -->
+  @if (loading()) {
+    <div class="grid">
+      <div class="col-12 md:col-6">
+        <p-skeleton height="400px" />
+      </div>
+      <div class="col-12 md:col-6 flex flex-column gap-3">
+        <p-skeleton width="30%" />
+        <p-skeleton width="80%" height="2rem" />
+        <p-skeleton width="100%" height="6rem" />
+        <p-skeleton width="25%" height="2rem" />
+        <p-skeleton width="50%" height="3rem" />
+      </div>
+    </div>
+  }
+
+  <!-- Detalhe do produto -->
+  @if (!loading() && product()) {
+    <div class="grid">
+
+      <!-- Imagem -->
+      <div class="col-12 md:col-6">
+        <img
+          [src]="product()!.imageUrl || 'placeholder.png'"
+          [alt]="product()!.name"
+          class="product-image border-round-lg"
+          onerror="this.src='placeholder.png'" />
+      </div>
+
+      <!-- Informações -->
+      <div class="col-12 md:col-6 flex flex-column gap-4">
+
+        <div>
+          <p-tag [value]="product()!.categoryName" severity="secondary" class="mb-2" />
+          <h1 class="text-3xl font-bold m-0 mt-2">{{ product()!.name }}</h1>
+          <p class="text-sm text-color-secondary mt-1">SKU: {{ product()!.sku }}</p>
+        </div>
+
+        <p-divider />
+
+        <p class="text-color-secondary line-height-3">
+          {{ product()!.description || 'Sem descrição disponível.' }}
+        </p>
+
+        <p-divider />
+
+        <div class="flex align-items-center gap-3">
+<span class="text-4xl font-bold text-primary">
+{{ formatPrice(product()!.price) }}
+</span>
+        </div>
+
+        <!-- Quantidade e botão -->
+        <div class="flex flex-column gap-3">
+          <label class="font-semibold">Quantidade</label>
+          <div class="flex align-items-center gap-3">
+            <p-inputnumber
+              [(ngModel)]="quantity"
+              [min]="1"
+              [max]="99"
+              [showButtons]="true"
+              buttonLayout="horizontal"
+              decrementButtonIcon="pi pi-minus"
+              incrementButtonIcon="pi pi-plus"
+              styleClass="w-10rem" />
+          </div>
+
+          <p-button
+            label="Adicionar ao carrinho"
+            icon="pi pi-shopping-cart"
+            styleClass="w-full p-button-lg mt-2"
+            (onClick)="addToCart()" />
+
+          <p-button
+            label="Continuar comprando"
+            icon="pi pi-arrow-left"
+            styleClass="w-full p-button-outlined"
+            routerLink="/catalog" />
+        </div>
+
+      </div>
+    </div>
+  }
+
+</div>

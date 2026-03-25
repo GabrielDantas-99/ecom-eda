@@ -1,4 +1,4 @@
-package com.ecomeda.payment.observability;
+package com.ecomeda.inventory.observability;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

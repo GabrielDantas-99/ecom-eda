@@ -2,6 +2,7 @@ package com.ecomeda.catalog.config;
 
 import com.ecomeda.catalog.dto.response.CategoryResponse;
 import com.ecomeda.catalog.dto.response.ProductResponse;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -11,8 +12,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
+import org.springframework.data.redis.serializer.RedisSerializer;
+import org.springframework.data.redis.serializer.SerializationException;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import java.time.Duration;
@@ -30,34 +34,68 @@ public class RedisConfig {
         return mapper;
     }
 
-    private RedisCacheConfiguration buildConfig(
-            Jackson2JsonRedisSerializer<?> serializer, Duration ttl) {
-        return RedisCacheConfiguration
+    @Bean
+    public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
+        Jackson2JsonRedisSerializer<ProductResponse> productSerializer =
+                new Jackson2JsonRedisSerializer<>(baseObjectMapper(), ProductResponse.class);
+
+        RedisCacheConfiguration productConfig = RedisCacheConfiguration
                 .defaultCacheConfig()
                 .serializeKeysWith(RedisSerializationContext.SerializationPair
                         .fromSerializer(new StringRedisSerializer()))
                 .serializeValuesWith(RedisSerializationContext.SerializationPair
-                        .fromSerializer(serializer))
+                        .fromSerializer(productSerializer))
                 .disableCachingNullValues()
-                .entryTtl(ttl);
-    }
-
-    @Bean
-    public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
-
-        Jackson2JsonRedisSerializer<ProductResponse> productSerializer =
-                new Jackson2JsonRedisSerializer<>(baseObjectMapper(), ProductResponse.class);
-
-        Jackson2JsonRedisSerializer<List> categorySerializer =
-                new Jackson2JsonRedisSerializer<>(baseObjectMapper(), List.class);
+                .entryTtl(Duration.ofMinutes(10));
 
         Map<String, RedisCacheConfiguration> configs = new HashMap<>();
-        configs.put("product",    buildConfig(productSerializer,  Duration.ofMinutes(10)));
-        configs.put("categories", buildConfig(categorySerializer,  Duration.ofMinutes(30)));
+        configs.put("product", productConfig);
 
         return RedisCacheManager.builder(connectionFactory)
                 .withInitialCacheConfigurations(configs)
                 .disableCreateOnMissingCache()
                 .build();
     }
+
+    @Bean
+    public RedisTemplate<String, List<CategoryResponse>> categoryRedisTemplate(
+            RedisConnectionFactory connectionFactory) {
+
+        ObjectMapper mapper = baseObjectMapper();
+
+        RedisSerializer<List<CategoryResponse>> listSerializer =
+                new RedisSerializer<>() {
+                    private final TypeReference<List<CategoryResponse>> typeRef =
+                            new TypeReference<>() {};
+
+                    @Override
+                    public byte[] serialize(List<CategoryResponse> value)
+                            throws SerializationException {
+                        if (value == null) return new byte[0];
+                        try {
+                            return mapper.writeValueAsBytes(value);
+                        } catch (Exception e) {
+                            throw new SerializationException("Error serializing categories", e);
+                        }
+                    }
+
+                    @Override
+                    public List<CategoryResponse> deserialize(byte[] bytes)
+                            throws SerializationException {
+                        if (bytes == null || bytes.length == 0) return null;
+                        try {
+                            return mapper.readValue(bytes, typeRef);
+                        } catch (Exception e) {
+                            throw new SerializationException("Error deserializing categories", e);
+                        }
+                    }
+                };
+
+        RedisTemplate<String, List<CategoryResponse>> template = new RedisTemplate<>();
+        template.setConnectionFactory(connectionFactory);
+        template.setKeySerializer(new StringRedisSerializer());
+        template.setValueSerializer(listSerializer);
+        template.afterPropertiesSet();
+        return template;
+    } 
 }

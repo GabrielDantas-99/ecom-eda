@@ -1,0 +1,105 @@
+<div class="p-4">
+
+  <!-- Filtros -->
+  <div class="flex flex-column md:flex-row gap-3 mb-4">
+
+    <p-iconfield class="flex-1">
+      <p-inputicon styleClass="pi pi-search" />
+      <input
+        pInputText
+        type="text"
+        placeholder="Buscar produtos..."
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="onSearch($event)"
+        class="w-full" />
+    </p-iconfield>
+
+    <p-select
+      [options]="categories()"
+      [(ngModel)]="selectedCategory"
+      (ngModelChange)="onCategoryChange()"
+      optionLabel="name"
+      placeholder="Todas as categorias"
+      [showClear]="true"
+      styleClass="w-full md:w-15rem" />
+
+  </div>
+
+  <!-- Skeleton loading -->
+  @if (loading()) {
+    <div class="grid">
+      @for (s of skeletons; track $index) {
+        <div class="col-12 md:col-6 lg:col-4 xl:col-3">
+          <p-card>
+            <ng-template pTemplate="header">
+              <p-skeleton height="200px" />
+            </ng-template>
+            <p-skeleton width="70%" class="mb-2" />
+            <p-skeleton width="40%" />
+          </p-card>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Lista de produtos -->
+  @if (!loading()) {
+    @if (products().length === 0) {
+      <div class="flex flex-column align-items-center gap-3 py-8">
+        <i class="pi pi-inbox text-6xl text-color-secondary"></i>
+        <span class="text-color-secondary text-lg">Nenhum produto encontrado.</span>
+      </div>
+    } @else {
+      <div class="grid">
+        @for (product of products(); track product.id) {
+          <div class="col-12 md:col-6 lg:col-4 xl:col-3">
+            <p-card
+              styleClass="h-full cursor-pointer product-card"
+              (click)="viewDetail(product)">
+
+              <ng-template pTemplate="header">
+                <img
+                  [src]="product.imageUrl || 'placeholder.png'"
+                  [alt]="product.name"
+                  class="product-image"
+                  onerror="this.src='placeholder.png'" />
+              </ng-template>
+
+              <div class="flex flex-column gap-2">
+                <p-tag [value]="product.categoryName" severity="secondary" />
+                <h3 class="text-lg font-semibold m-0 product-name">{{ product.name }}</h3>
+                <p class="text-color-secondary text-sm m-0 product-description">
+                  {{ product.description }}
+                </p>
+                <span class="text-2xl font-bold text-primary">
+                  {{ formatPrice(product.price) }}
+                </span>
+              </div>
+
+              <ng-template pTemplate="footer">
+                <p-button
+                  label="Adicionar ao carrinho"
+                  icon="pi pi-shopping-cart"
+                  styleClass="w-full"
+                  (onClick)="addToCart(product, $event)" />
+              </ng-template>
+
+            </p-card>
+          </div>
+        }
+      </div>
+
+      <!-- Paginação -->
+      @if (totalRecords() > pageSize) {
+        <div class="flex justify-content-center mt-4">
+          <p-paginator
+            [rows]="pageSize"
+            [totalRecords]="totalRecords()"
+            [rowsPerPageOptions]="[12, 24, 48]"
+            (onPageChange)="onPageChange($event)" />
+        </div>
+      }
+    }
+  }
+
+</div>

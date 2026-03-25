@@ -1,8 +1,8 @@
 export const environment = {
-  production: false,
+  production: true,
   keycloak: {
-    url: 'http://localhost:8080',
+    url: 'https://auth.ecomeda.com',
     realm: 'ecom-eda',
-    clientId: 'ecom-frontend'
+    clientId: 'frontend'
   }
 };

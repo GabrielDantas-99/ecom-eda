@@ -8,10 +8,11 @@ import com.ecomeda.catalog.exception.ResourceNotFoundException;
 import com.ecomeda.catalog.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,15 +21,27 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CategoryService {
 
+    private static final String CACHE_KEY = "categories:all";
+
     private final CategoryRepository categoryRepository;
+    private final RedisTemplate<String, List<CategoryResponse>> categoryRedisTemplate;
 
     @Transactional(readOnly = true)
-    @Cacheable(value = "categories", key = "'all'")
     public List<CategoryResponse> findAll() {
-        return categoryRepository.findAll()
+        List<CategoryResponse> cached = categoryRedisTemplate.opsForValue().get(CACHE_KEY);
+        if (cached != null) {
+            log.debug("Categories from cache");
+            return cached;
+        }
+
+        List<CategoryResponse> categories = categoryRepository.findAll()
                 .stream()
                 .map(this::toResponse)
                 .toList();
+
+        categoryRedisTemplate.opsForValue().set(CACHE_KEY, categories, Duration.ofMinutes(30));
+        log.debug("Categories cached: {} items", categories.size());
+        return categories;
     }
 
     @Transactional(readOnly = true)
@@ -42,14 +55,11 @@ public class CategoryService {
     public CategoryResponse create(CreateCategoryRequest request) {
         if (categoryRepository.existsBySlug(request.slug())) {
             throw new BusinessConflictException(
-                    "Já existe uma categoria com o slug: " + request.slug()
-            );
+                    "Já existe uma categoria com o slug: " + request.slug());
         }
-
         if (categoryRepository.existsByName(request.name())) {
             throw new BusinessConflictException(
-                    "Já existe uma categoria com o nome: " + request.name()
-            );
+                    "Já existe uma categoria com o nome: " + request.name());
         }
 
         Category category = Category.builder()
@@ -58,8 +68,8 @@ public class CategoryService {
                 .build();
 
         Category saved = categoryRepository.save(category);
+        categoryRedisTemplate.delete(CACHE_KEY);
         log.info("Category created: id={}, slug={}", saved.getId(), saved.getSlug());
-
         return toResponse(saved);
     }
 

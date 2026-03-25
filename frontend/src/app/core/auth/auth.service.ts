@@ -2,24 +2,17 @@ import { Injectable, signal } from '@angular/core';
 import Keycloak from 'keycloak-js';
 import { environment } from '../../../environments/environment';
 
-/**
- * Serviço de autenticação usando keycloak-js diretamente.
- *
- * Por que não usar keycloak-angular?
- * O keycloak-angular 19+ depreciou o KeycloakService baseado em classe
- * e está migrando para uma abordagem funcional ainda em transição.
- * Usar keycloak-js diretamente nos dá controle total e estabilidade.
- *
- * Signals: usamos signal() do Angular 19 para expor o estado de
- * autenticação de forma reativa sem precisar de BehaviorSubject.
- */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
 
   private keycloak: Keycloak;
 
   readonly isLoggedIn = signal(false);
-  readonly userProfile = signal<{ name: string; email: string; initials: string } | null>(null);
+  readonly userProfile = signal<{
+    name: string;
+    email: string;
+    initials: string;
+  } | null>(null);
 
   constructor() {
     this.keycloak = new Keycloak({
@@ -30,29 +23,52 @@ export class AuthService {
   }
 
   async init(): Promise<void> {
-    const authenticated = await this.keycloak.init({
-      onLoad: 'check-sso',
-      checkLoginIframe: false,
-      silentCheckSsoRedirectUri: window.location.origin + '/assets/silent-check-sso.html'
-    });
+    try {
+      /**
+       * Não usamos onLoad: 'check-sso' pois causa tentativa de
+       * carregamento de iframe cross-origin bloqueada pelo Chrome.
+       *
+       * Com onLoad não definido, o Keycloak inicializa sem tentar
+       * fazer login automático. O usuário faz login explicitamente
+       * ao clicar em "Entrar" ou ao acessar uma rota protegida.
+       *
+       * O token é verificado se já existir na sessão via
+       * responseMode: 'fragment' que o Keycloak deixa na URL.
+       */
+      const authenticated = await this.keycloak.init({
+        checkLoginIframe: false,
+        pkceMethod: 'S256'
+      });
 
-    this.isLoggedIn.set(authenticated);
+      this.isLoggedIn.set(authenticated);
 
-    if (authenticated) {
-      await this.loadProfile();
+      if (authenticated) {
+        await this.loadProfile();
+      }
+    } catch (error) {
+      console.warn('Keycloak unavailable, continuing without auth.');
+      this.isLoggedIn.set(false);
     }
   }
 
   private async loadProfile(): Promise<void> {
-    const profile = await this.keycloak.loadUserProfile();
-    const name = `${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim();
-    const initials = (profile.firstName?.charAt(0) ?? 'U').toUpperCase();
-    this.userProfile.set({ name, email: profile.email ?? '', initials });
+    try {
+      const profile = await this.keycloak.loadUserProfile();
+      const name = `${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim();
+      const initials = (profile.firstName?.charAt(0) ?? 'U').toUpperCase();
+      this.userProfile.set({ name, email: profile.email ?? '', initials });
+    } catch {
+      // ignora
+    }
   }
 
   async getToken(): Promise<string> {
-    await this.keycloak.updateToken(30);
-    return this.keycloak.token ?? '';
+    try {
+      await this.keycloak.updateToken(30);
+      return this.keycloak.token ?? '';
+    } catch {
+      return '';
+    }
   }
 
   login(): Promise<void> {

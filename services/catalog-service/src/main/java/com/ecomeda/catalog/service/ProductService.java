@@ -73,7 +73,6 @@ public class ProductService {
     }
 
     @Transactional
-    @CacheEvict(value = "products-list", allEntries = true)
     public ProductResponse create(CreateProductRequest request) {
         Category category = categoryRepository.findById(request.categoryId())
                 .orElseThrow(() -> ResourceNotFoundException.category(request.categoryId()));
@@ -103,7 +102,6 @@ public class ProductService {
     @Transactional
     @Caching(evict = {
             @CacheEvict(value = "product", key = "#id"),
-            @CacheEvict(value = "products-list", allEntries = true)
     })
     public ProductResponse update(UUID id, UpdateProductRequest request) {
         Product product = productRepository.findById(id)
@@ -174,7 +172,6 @@ public class ProductService {
     @Transactional
     @Caching(evict = {
             @CacheEvict(value = "product", key = "#id"),
-            @CacheEvict(value = "products-list", allEntries = true)
     })
     public void deactivate(UUID id) {
         Product product = productRepository.findById(id)

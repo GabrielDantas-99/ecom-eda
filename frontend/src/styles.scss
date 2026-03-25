@@ -1,4 +1,5 @@
-/* You can add global styles to this file, and also import other style files */
+@import "primeicons/primeicons.css";
+@import "primeflex/primeflex.css";
 
 * {
   box-sizing: border-box;
@@ -18,9 +19,4 @@ html, body {
   &.STOCK_RESERVED { background: var(--blue-100);   color: var(--blue-800); }
   &.PAID           { background: var(--green-100);  color: var(--green-800); }
   &.CANCELED       { background: var(--red-100);    color: var(--red-800); }
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.2s;
 }

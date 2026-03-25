@@ -6,10 +6,6 @@ import { ToastModule } from 'primeng/toast';
   selector: 'app-root',
   standalone: true,
   imports: [RouterOutlet, ToastModule],
-  template: `
-    <router-outlet />
-    <p-toast position="bottom-right" />
-  `,
-  styles: []
+  templateUrl: './app.component.html'
 })
 export class AppComponent {}
