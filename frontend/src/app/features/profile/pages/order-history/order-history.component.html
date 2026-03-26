@@ -1,1 +1,97 @@
-<p>order-history works!</p>
+<div class="p-4">
+  <h2 class="text-2xl font-semibold mb-4">Meus Pedidos</h2>
+
+  <p-card>
+
+    <!-- Skeleton -->
+    @if (loading()) {
+      <p-table [value]="skeletons">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Pedido</th>
+            <th>Data</th>
+            <th>Status</th>
+            <th class="text-right">Total</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body">
+          <tr>
+            <td><p-skeleton width="70%" /></td>
+            <td><p-skeleton width="60%" /></td>
+            <td><p-skeleton width="50%" /></td>
+            <td><p-skeleton width="40%" /></td>
+            <td><p-skeleton width="30%" /></td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+
+    @if (!loading()) {
+      @if (orders().length === 0) {
+        <div class="flex flex-column align-items-center gap-3 py-8">
+          <i class="pi pi-inbox text-6xl text-color-secondary"></i>
+          <span class="text-color-secondary text-lg">
+            Você ainda não fez nenhum pedido.
+          </span>
+          <p-button
+            label="Ver produtos"
+            icon="pi pi-shopping-bag"
+            routerLink="/catalog" />
+        </div>
+      } @else {
+        <p-table
+          [value]="orders()"
+          [responsiveLayout]="'scroll'"
+          styleClass="p-datatable-sm">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Pedido</th>
+              <th>Data</th>
+              <th>Itens</th>
+              <th>Status</th>
+              <th class="text-right">Total</th>
+              <th></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr class="cursor-pointer" (click)="viewDetail(asOrder(row))">
+              <td>
+                <span class="font-mono text-sm">
+                  {{ asOrder(row).id.substring(0, 8) }}...
+                </span>
+              </td>
+              <td>{{ formatDate(asOrder(row).createdAt) }}</td>
+              <td>{{ asOrder(row).items.length }} item(s)</td>
+              <td>
+                <p-tag
+                  [value]="getStatusLabel(asOrder(row).status)"
+                  [severity]="getStatusSeverity(asOrder(row).status)" />
+              </td>
+              <td class="text-right font-semibold">
+                {{ formatPrice(asOrder(row).totalAmount) }}
+              </td>
+              <td>
+                <p-button
+                  icon="pi pi-eye"
+                  [text]="true"
+                  [rounded]="true"
+                  (onClick)="viewDetail(asOrder(row)); $event.stopPropagation()" />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+
+        @if (totalRecords() > pageSize) {
+          <div class="flex justify-content-center mt-4">
+            <p-paginator
+              [rows]="pageSize"
+              [totalRecords]="totalRecords()"
+              (onPageChange)="onPageChange($event)" />
+          </div>
+        }
+      }
+    }
+
+  </p-card>
+</div>

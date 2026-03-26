@@ -24,17 +24,7 @@ export class AuthService {
 
   async init(): Promise<void> {
     try {
-      /**
-       * Não usamos onLoad: 'check-sso' pois causa tentativa de
-       * carregamento de iframe cross-origin bloqueada pelo Chrome.
-       *
-       * Com onLoad não definido, o Keycloak inicializa sem tentar
-       * fazer login automático. O usuário faz login explicitamente
-       * ao clicar em "Entrar" ou ao acessar uma rota protegida.
-       *
-       * O token é verificado se já existir na sessão via
-       * responseMode: 'fragment' que o Keycloak deixa na URL.
-       */
+
       const authenticated = await this.keycloak.init({
         checkLoginIframe: false,
         pkceMethod: 'S256'

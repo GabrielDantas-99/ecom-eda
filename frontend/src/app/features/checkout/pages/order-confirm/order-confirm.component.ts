@@ -65,11 +65,6 @@ export class OrderConfirmComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     const orderId = this.route.snapshot.paramMap.get('orderId')!;
 
-    /**
-     * pollOrderStatus emite a cada 3s enquanto o pedido estiver
-     * em PENDING ou STOCK_RESERVED. Completa automaticamente
-     * ao atingir PAID ou CANCELED.
-     */
     this.sub = this.orderService.pollOrderStatus(orderId).subscribe({
       next: order => {
         this.order.set(order);

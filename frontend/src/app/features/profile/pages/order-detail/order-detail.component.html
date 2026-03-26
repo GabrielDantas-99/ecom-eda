@@ -1,1 +1,133 @@
-<p>order-detail works!</p>
+<div class="p-4">
+
+  <!-- Breadcrumb manual -->
+  <div class="flex align-items-center gap-2 mb-4 text-color-secondary text-sm">
+    <a routerLink="/profile/orders" class="text-color-secondary no-underline hover:text-color">
+      Meus Pedidos
+    </a>
+    <i class="pi pi-chevron-right text-xs"></i>
+    <span class="text-color">Detalhe</span>
+  </div>
+
+  <!-- Skeleton -->
+  @if (loading()) {
+    <div class="grid">
+      <div class="col-12 md:col-8">
+        <p-card>
+          <p-skeleton width="40%" height="1.5rem" class="mb-3" />
+          <p-skeleton width="100%" height="8rem" />
+        </p-card>
+      </div>
+      <div class="col-12 md:col-4">
+        <p-card>
+          <p-skeleton width="60%" height="1.5rem" class="mb-3" />
+          <p-skeleton width="100%" height="6rem" />
+        </p-card>
+      </div>
+    </div>
+  }
+
+  @if (!loading() && order()) {
+    <div class="grid">
+
+      <!-- Coluna principal -->
+      <div class="col-12 md:col-8 flex flex-column gap-4">
+
+        <!-- Cabeçalho do pedido -->
+        <p-card>
+          <div class="flex justify-content-between align-items-start flex-wrap gap-3">
+            <div>
+              <p class="text-color-secondary text-sm m-0">Número do pedido</p>
+              <p class="font-mono text-sm m-0 mt-1">{{ order()!.id }}</p>
+              <p class="text-color-secondary text-sm m-0 mt-2">
+                {{ formatDate(order()!.createdAt) }}
+              </p>
+            </div>
+            <p-tag
+              [value]="statusLabel[order()!.status]"
+              [severity]="statusSeverity[order()!.status]" />
+          </div>
+        </p-card>
+
+        <!-- Itens do pedido -->
+        <p-card header="Itens">
+          <p-table [value]="order()!.items" [responsiveLayout]="'scroll'">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Produto</th>
+                <th class="text-center">Qtd</th>
+                <th class="text-right">Unit.</th>
+                <th class="text-right">Subtotal</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-item>
+              <tr>
+                <td>
+                  <p class="font-semibold m-0">{{ item.productName }}</p>
+                  <p class="text-color-secondary text-sm m-0">{{ item.sku }}</p>
+                </td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="text-right">{{ formatPrice(item.unitPrice) }}</td>
+                <td class="text-right font-semibold">{{ formatPrice(item.subtotal) }}</td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="footer">
+              <tr>
+                <td colspan="3" class="text-right font-bold">Total</td>
+                <td class="text-right font-bold text-primary">
+                  {{ formatPrice(order()!.totalAmount) }}
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-card>
+
+      </div>
+
+      <!-- Coluna lateral: timeline -->
+      <div class="col-12 md:col-4">
+        <p-card header="Histórico">
+          @if (timelineEvents.length === 0) {
+            <p class="text-color-secondary text-sm">
+              Nenhum histórico disponível.
+            </p>
+          } @else {
+            <p-timeline [value]="timelineEvents" align="left">
+              <ng-template pTemplate="marker" let-event>
+                <span
+                  class="flex w-2rem h-2rem align-items-center
+                         justify-content-center border-circle"
+                  [style.background-color]="event.color">
+                  <i [class]="event.icon" style="color:white; font-size:0.75rem;"></i>
+                </span>
+              </ng-template>
+              <ng-template pTemplate="content" let-event>
+                <div class="pb-3">
+                  <p class="font-semibold m-0">{{ event.label }}</p>
+                  <p class="text-color-secondary text-sm m-0">{{ event.date }}</p>
+                </div>
+              </ng-template>
+            </p-timeline>
+          }
+        </p-card>
+
+        <!-- Ações -->
+        <div class="flex flex-column gap-2 mt-3">
+          <p-button
+            label="Voltar aos pedidos"
+            icon="pi pi-arrow-left"
+            [outlined]="true"
+            styleClass="w-full"
+            routerLink="/profile/orders" />
+          <p-button
+            label="Continuar comprando"
+            icon="pi pi-shopping-bag"
+            [text]="true"
+            styleClass="w-full"
+            routerLink="/catalog" />
+        </div>
+      </div>
+
+    </div>
+  }
+</div>

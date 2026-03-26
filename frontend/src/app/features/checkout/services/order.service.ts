@@ -20,15 +20,9 @@ export class OrderService {
     private auth: AuthService
   ) {}
 
-  /**
-   * Em dev, o Order Service usa X-Customer-Id como stub de autenticação.
-   * Em prod, o JWT no Authorization header é validado pelo Spring Security
-   * e o customerId é extraído do token.
-   */
   private devHeaders(): HttpHeaders {
     const profile = this.auth.userProfile();
     if (profile) return new HttpHeaders();
-    // Stub para desenvolvimento sem login
     return new HttpHeaders({
       'X-Customer-Id': '00000000-0000-0000-0000-000000000001'
     });
